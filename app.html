@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Jon Schmidt Piece Recommender</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+    <style>
+        :root {
+            --bg: #0d1117;
+            --surface: #161b22;
+            --surface2: #1e2530;
+            --gold: #c9a84c;
+            --gold-light: #e8c97a;
+            --white: #f0ece4;
+            --muted: #8b8fa8;
+            --blue: #a8d8ea;
+            --font-display: 'Cormorant Garamond', Georgia, serif;
+            --font-body: 'DM Sans', sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg);
+            background-image:
+                radial-gradient(ellipse at 15% 50%, rgba(201,168,76,0.07) 0%, transparent 60%),
+                radial-gradient(ellipse at 85% 20%, rgba(168,216,234,0.06) 0%, transparent 50%);
+            font-family: var(--font-body);
+            color: var(--white);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Nav */
+        .nav {
+            padding: 16px 32px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            border-bottom: 1px solid rgba(201,168,76,0.15);
+        }
+        .nav a {
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+        .nav a:hover { color: var(--gold); }
+        .nav-sep { color: var(--muted); font-size: 0.8rem; }
+
+        /* Hero */
+        .hero {
+            text-align: center;
+            padding: 60px 24px 40px;
+        }
+        .hero-label {
+            font-family: var(--font-body);
+            font-size: 0.75rem;
+            font-weight: 500;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin-bottom: 16px;
+        }
+        .hero h1 {
+            font-family: var(--font-display);
+            font-size: clamp(2.2rem, 5vw, 3.8rem);
+            font-weight: 600;
+            color: var(--white);
+            line-height: 1.15;
+            margin-bottom: 16px;
+        }
+        .hero h1 em {
+            color: var(--gold-light);
+            font-style: italic;
+        }
+        .hero p {
+            color: var(--muted);
+            font-size: 1rem;
+            font-weight: 300;
+            max-width: 480px;
+            margin: 0 auto;
+            line-height: 1.7;
+        }
+
+        /* Quiz Container */
+        .quiz-container {
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 20px 24px 60px;
+            flex: 1;
+        }
+
+        /* Progress Bar */
+        .progress-bar-wrapper {
+            margin-bottom: 36px;
+        }
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.78rem;
+            color: var(--muted);
+            margin-bottom: 8px;
+        }
+        .progress-track {
+            height: 3px;
+            background: var(--surface2);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--gold), var(--gold-light));
+            border-radius: 99px;
+            transition: width 0.5s ease;
+        }
+
+        /* Question Card */
+        .question-card {
+            background: var(--surface);
+            border: 1px solid rgba(201,168,76,0.15);
+            border-radius: 20px;
+            padding: 40px;
+            animation: fadeUp 0.4s ease both;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .question-number {
+            font-size: 0.75rem;
+            font-weight: 500;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin-bottom: 12px;
+        }
+
+        .question-text {
+            font-family: var(--font-display);
+            font-size: 1.65rem;
+            font-weight: 600;
+            color: var(--white);
+            line-height: 1.3;
+            margin-bottom: 30px;
+        }
+
+        /* Options */
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-btn {
+            background: var(--surface2);
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 12px;
+            color: var(--white);
+            font-family: var(--font-body);
+            font-size: 0.97rem;
+            font-weight: 400;
+            padding: 16px 20px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .option-btn:hover {
+            border-color: var(--gold);
+            background: rgba(201,168,76,0.08);
+            transform: translateX(4px);
+        }
+
+        .option-btn.selected {
+            border-color: var(--gold);
+            background: rgba(201,168,76,0.15);
+            color: var(--gold-light);
+        }
+
+        .option-letter {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 1px solid currentColor;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 500;
+            flex-shrink: 0;
+            opacity: 0.6;
+        }
+
+        /* Next Button */
+        .next-btn {
+            margin-top: 28px;
+            width: 100%;
+            background: linear-gradient(135deg, var(--gold), var(--gold-light));
+            border: none;
+            border-radius: 12px;
+            color: #1a1200;
+            font-family: var(--font-body);
+            font-size: 0.95rem;
+            font-weight: 500;
+            padding: 16px;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.2s;
+            display: none;
+        }
+        .next-btn.visible { display: block; }
+        .next-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+        /* Result Card */
+        .result-card {
+            background: var(--surface);
+            border: 1px solid rgba(201,168,76,0.25);
+            border-radius: 20px;
+            padding: 48px 40px;
+            text-align: center;
+            animation: fadeUp 0.5s ease both;
+            display: none;
+        }
+
+        .result-card.visible { display: block; }
+
+        .result-emoji {
+            font-size: 3.5rem;
+            margin-bottom: 20px;
+            display: block;
+        }
+
+        .result-label {
+            font-size: 0.75rem;
+            font-weight: 500;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin-bottom: 12px;
+        }
+
+        .result-title {
+            font-family: var(--font-display);
+            font-size: 2.6rem;
+            font-weight: 600;
+            font-style: italic;
+            color: var(--gold-light);
+            margin-bottom: 20px;
+            line-height: 1.2;
+        }
+
+        .result-desc {
+            color: var(--muted);
+            font-size: 1rem;
+            line-height: 1.75;
+            max-width: 460px;
+            margin: 0 auto 28px;
+        }
+
+        .result-youtube {
+            display: inline-block;
+            background: rgba(201,168,76,0.12);
+            border: 1px solid var(--gold);
+            border-radius: 10px;
+            color: var(--gold-light);
+            font-size: 0.9rem;
+            font-weight: 500;
+            padding: 12px 24px;
+            text-decoration: none;
+            transition: background 0.2s;
+            margin-bottom: 20px;
+        }
+        .result-youtube:hover { background: rgba(201,168,76,0.22); }
+
+        .restart-btn {
+            display: block;
+            margin: 16px auto 0;
+            background: none;
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 10px;
+            color: var(--muted);
+            font-family: var(--font-body);
+            font-size: 0.88rem;
+            padding: 10px 22px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .restart-btn:hover { border-color: var(--muted); color: var(--white); }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 20px;
+            font-size: 0.8rem;
+            color: var(--muted);
+            border-top: 1px solid rgba(255,255,255,0.05);
+        }
+        footer a { color: var(--gold); text-decoration: none; }
+    </style>
+</head>
+<body>
+
+<nav class="nav">
+    <a href="scratch.html">← Back to Piano Page</a>
+    <span class="nav-sep">/</span>
+    <a href="index.html">Professional Site</a>
+</nav>
+
+<div class="hero">
+    <p class="hero-label">🎹 Interactive Quiz</p>
+    <h1>Find Your <em>Jon Schmidt</em> Piece</h1>
+    <p>Answer a few questions about your mood and personality and we'll match you with the perfect piece to listen to — or learn.</p>
+</div>
+
+<div class="quiz-container">
+
+    <!-- Progress -->
+    <div class="progress-bar-wrapper" id="progressWrapper">
+        <div class="progress-label">
+            <span id="progressText">Question 1 of 5</span>
+            <span id="progressPct">0%</span>
+        </div>
+        <div class="progress-track">
+            <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+        </div>
+    </div>
+
+    <!-- Question Card -->
+    <div class="question-card" id="questionCard">
+        <div class="question-number" id="questionNumber">Question 1</div>
+        <div class="question-text" id="questionText"></div>
+        <div class="options" id="optionsContainer"></div>
+        <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Continue →</button>
+    </div>
+
+    <!-- Result Card -->
+    <div class="result-card" id="resultCard">
+        <span class="result-emoji" id="resultEmoji"></span>
+        <div class="result-label">Your Perfect Piece</div>
+        <div class="result-title" id="resultTitle"></div>
+        <p class="result-desc" id="resultDesc"></p>
+        <a class="result-youtube" id="resultLink" href="#" target="_blank">▶ Listen on YouTube</a>
+        <button class="restart-btn" onclick="restart()">↩ Try Again</button>
+    </div>
+
+</div>
+
+<footer>
+    <p>Built with love for piano music &mdash; <a href="scratch.html">Back to Piano Page</a></p>
+</footer>
+
+<script>
+    const questions = [
+        {
+            text: "How are you feeling right now?",
+            options: ["Peaceful and reflective", "Energized and alive", "Nostalgic and sentimental", "Adventurous and curious"]
+        },
+        {
+            text: "Pick the landscape that speaks to you most.",
+            options: ["A quiet mountain lake at dawn", "A powerful ocean wave crashing ashore", "A golden meadow at sunset", "A vast open sky with no horizon"]
+        },
+        {
+            text: "What do you want music to do for you right now?",
+            options: ["Comfort me like a warm blanket", "Give me chills and goosebumps", "Make me feel understood", "Inspire me to do something great"]
+        },
+        {
+            text: "When you listen to music, you usually...",
+            options: ["Close your eyes and drift away", "Feel every beat in your body", "Think of a person or memory", "Let your imagination run wild"]
+        },
+        {
+            text: "Choose a word that describes your soul today.",
+            options: ["Gentle", "Fierce", "Tender", "Boundless"]
+        }
+    ];
+
+    // Scoring: each answer maps to a piece index
+    // 0 = All of Me, 1 = Waterfall, 2 = Tribute, 3 = Love Story
+    const answerScores = [
+        [2, 1, 0, 3],
+        [0, 1, 2, 3],
+        [0, 1, 2, 3],
+        [0, 1, 2, 3],
+        [0, 1, 2, 3]
+    ];
+
+    const pieces = [
+        {
+            title: "All of Me",
+            emoji: "🌊",
+            desc: "You're drawn to music that wraps around you completely. 'All of Me' is Jon Schmidt's most beloved piece — it builds slowly, then sweeps you off your feet. It's the kind of music that makes you feel everything at once.",
+            url: "https://www.youtube.com/watch?v=9fAZIQ-vpdw"
+        },
+        {
+            title: "Waterfall",
+            emoji: "💧",
+            desc: "You have an energy that needs somewhere to go. 'Waterfall' matches that perfectly — cascading runs and dynamic surges that feel like water rushing down a mountain. It's exhilarating from start to finish.",
+            url: "https://www.youtube.com/results?search_query=jon+schmidt+waterfall+piano"
+        },
+        {
+            title: "Tribute",
+            emoji: "🕯️",
+            desc: "You're someone who feels deeply and loves fully. 'Tribute' is Jon Schmidt's most heartfelt composition — written to honor something precious. It will resonate with everything you're carrying today.",
+            url: "https://www.youtube.com/results?search_query=jon+schmidt+tribute+piano"
+        },
+        {
+            title: "Love Story",
+            emoji: "✨",
+            desc: "Your spirit is expansive and imaginative. Jon Schmidt's arrangement of 'Love Story' takes a familiar melody to places you never expected — soaring, romantic, and completely transporting.",
+            url: "https://www.youtube.com/results?search_query=jon+schmidt+love+story+piano"
+        }
+    ];
+
+    let current = 0;
+    let scores = [0, 0, 0, 0];
+    let selected = null;
+
+    function renderQuestion() {
+        const q = questions[current];
+        document.getElementById('questionNumber').textContent = `Question ${current + 1}`;
+        document.getElementById('questionText').textContent = q.text;
+        document.getElementById('progressText').textContent = `Question ${current + 1} of ${questions.length}`;
+        const pct = Math.round((current / questions.length) * 100);
+        document.getElementById('progressPct').textContent = pct + '%';
+        document.getElementById('progressFill').style.width = pct + '%';
+
+        const container = document.getElementById('optionsContainer');
+        container.innerHTML = '';
+        const letters = ['A', 'B', 'C', 'D'];
+        q.options.forEach((opt, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerHTML = `<span class="option-letter">${letters[i]}</span>${opt}`;
+            btn.onclick = () => selectOption(i, btn);
+            container.appendChild(btn);
+        });
+
+        selected = null;
+        document.getElementById('nextBtn').classList.remove('visible');
+
+        // Re-trigger animation
+        const card = document.getElementById('questionCard');
+        card.style.animation = 'none';
+        card.offsetHeight;
+        card.style.animation = '';
+    }
+
+    function selectOption(index, btn) {
+        document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selected = index;
+        document.getElementById('nextBtn').classList.add('visible');
+    }
+
+    function nextQuestion() {
+        if (selected === null) return;
+        scores[answerScores[current][selected]]++;
+        current++;
+
+        if (current >= questions.length) {
+            showResult();
+        } else {
+            renderQuestion();
+        }
+    }
+
+    function showResult() {
+        document.getElementById('questionCard').style.display = 'none';
+        document.getElementById('progressWrapper').style.display = 'none';
+
+        const winner = scores.indexOf(Math.max(...scores));
+        const piece = pieces[winner];
+
+        document.getElementById('resultEmoji').textContent = piece.emoji;
+        document.getElementById('resultTitle').textContent = piece.title;
+        document.getElementById('resultDesc').textContent = piece.desc;
+        document.getElementById('resultLink').href = piece.url;
+
+        const resultCard = document.getElementById('resultCard');
+        resultCard.classList.add('visible');
+    }
+
+    function restart() {
+        current = 0;
+        scores = [0, 0, 0, 0];
+        selected = null;
+        document.getElementById('questionCard').style.display = 'block';
+        document.getElementById('progressWrapper').style.display = 'block';
+        document.getElementById('resultCard').classList.remove('visible');
+        renderQuestion();
+    }
+
+    // Init
+    renderQuestion();
+</script>
+</body>
+</html>
